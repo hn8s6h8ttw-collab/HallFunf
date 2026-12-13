@@ -55,5 +55,5 @@ function setOpeningBalance(){let value=prompt('Enter previous month balance carr
 function openBackup(){showPage('reports')}
 function exportData(){let blob=new Blob([JSON.stringify({app:'HallFund',version:1,...data},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hallfund-backup-'+monthNow()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.members)||!Array.isArray(x.transactions))throw Error();if(confirm('Replace current HallFund data with this backup?')){data={members:x.members,transactions:x.transactions};persist();alert('Backup restored successfully.')}}catch(err){alert('Invalid HallFund backup file.')}e.target.value=''};r.readAsText(f)}
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));render();
+if('serviceWorker' in navigator){let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;window.location.reload()}});window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update()}catch(e){}})}render();
 </script></body></html>
