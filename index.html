@@ -38,31 +38,32 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY))||{members:Array
 function persist(){syncMonthlyArchives();localStorage.setItem(KEY,JSON.stringify(data));render()}
 function money(n){return 'RM '+Number(n||0).toFixed(2)}function monthNow(){return new Date().toISOString().slice(0,7)}
 function showPage(p,direction){const pages=[...document.querySelectorAll('.page')];const target=document.getElementById(p);if(!target||target.classList.contains('active'))return;pages.forEach(x=>{x.classList.remove('active','slide-from-right','slide-from-left')});if(direction){target.classList.add(direction==='next'?'slide-from-right':'slide-from-left')}target.classList.add('active');if(direction){void target.offsetWidth}document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render()}
-// Swipe left/right across the main content to move between tabs.
+// Reliable swipe navigation using Pointer Events (works consistently on iOS Safari).
 (function(){
  const tabs=['dashboard','members','collection','expenses','history','reports'];
  const surface=document.querySelector('main.wrap');
- let startX=0,startY=0,startTarget=null;
+ let startX=0,startY=0,pointerId=null,startTarget=null;
  if(!surface)return;
- surface.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1)return;
-  startX=e.touches[0].clientX;startY=e.touches[0].clientY;startTarget=e.target;
+ surface.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||!e.isPrimary)return;
+  pointerId=e.pointerId;startX=e.clientX;startY=e.clientY;startTarget=e.target;
  },{passive:true});
- surface.addEventListener('touchend',e=>{
-  if(!startTarget||e.changedTouches.length!==1)return;
-  if(startTarget.closest('input,select,textarea,button,a,[contenteditable="true"]')){startTarget=null;return}
-  if(document.getElementById('modal').classList.contains('show')){startTarget=null;return}
-  const dx=e.changedTouches[0].clientX-startX;
-  const dy=e.changedTouches[0].clientY-startY;
-  if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.25){
-   const current=document.querySelector('.nav button.active')?.dataset.page;
-   const index=tabs.indexOf(current);
-   const next=dx<0?index+1:index-1;
-   if(index>=0&&next>=0&&next<tabs.length)showPage(tabs[next],dx<0?'next':'prev');
-  }
-  startTarget=null;
+ surface.addEventListener('pointerup',e=>{
+  if(pointerId===null||e.pointerId!==pointerId)return;
+  const target=startTarget;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  pointerId=null;startTarget=null;
+  if(!target||target.closest('input,select,textarea,button,a,[contenteditable="true"]'))return;
+  if(document.getElementById('modal')?.classList.contains('show'))return;
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.15)return;
+  const activePage=document.querySelector('main.wrap .page.active');
+  const index=tabs.indexOf(activePage?.id);
+  const next=index+(dx<0?1:-1);
+  if(index>=0&&next>=0&&next<tabs.length)showPage(tabs[next],dx<0?'next':'prev');
  },{passive:true});
- surface.addEventListener('touchcancel',()=>{startTarget=null},{passive:true});
+ const clear=e=>{if(pointerId===e.pointerId){pointerId=null;startTarget=null}};
+ surface.addEventListener('pointercancel',clear,{passive:true});
+ surface.addEventListener('lostpointercapture',clear,{passive:true});
 })();
 function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
 function txHtml(t){let member=data.members.find(m=>m.id===t.memberId);return '<div class="item"><div style="min-width:0;flex:1"><b>'+esc(t.type==='in'?(member?member.name:'Collection'):t.title)+'</b><small>'+esc(t.date)+(member?' · '+esc(member.name):'')+'</small></div><div style="text-align:right;white-space:nowrap"><b class="'+(t.type==='in'?'positive':'negative')+'">'+(t.type==='in'?'+':'−')+money(t.amount)+'</b><div><button class="btn red" style="padding:5px 9px;margin-top:6px;font-size:12px" onclick="deleteTx(\''+t.id+'\')">Delete</button></div></div></div>'}
