@@ -79,6 +79,7 @@ function syncMonthlyArchives(){
   const outgoing=monthTx.filter(t=>t.type==='out').reduce((sum,t)=>sum+Number(t.amount||0),0);
   data.archives[month]={month,openingBalance:opening,totalCollections:incoming,totalExpenses:outgoing,closingBalance:opening+incoming-outgoing,transactions:monthTx,members:data.members.map(m=>({...m})),savedAt:data.archives[month]?.savedAt||new Date().toISOString()};
  });
+ localStorage.setItem(KEY,JSON.stringify(data));
 }
 function archivedTxHtml(t,archive){const member=(archive.members||[]).find(m=>m.id===t.memberId);const label=t.type==='in'?(member?member.name:'Collection — not assigned'):(t.title||'Expense');return '<div class="item"><div style="min-width:0;flex:1"><b>'+esc(label)+'</b><small>'+esc(t.date)+'</small></div><b class="'+(t.type==='in'?'positive':'negative')+'">'+(t.type==='in'?'+':'−')+money(t.amount)+'</b></div>'}
 function render(){syncMonthlyArchives();let now=monthNow(),hm=document.getElementById('historyMonth');if(!hm.value)hm.value=now;let pdfMonth=document.getElementById('pdfReportMonth');if(pdfMonth&&!pdfMonth.value)pdfMonth.value=now;let ins=data.transactions.filter(t=>t.type==='in'),outs=data.transactions.filter(t=>t.type==='out'),mi=ins.filter(t=>t.date.startsWith(now)).reduce((a,t)=>a+t.amount,0),mo=outs.filter(t=>t.date.startsWith(now)).reduce((a,t)=>a+t.amount,0),ti=ins.reduce((a,t)=>a+t.amount,0),to=outs.reduce((a,t)=>a+t.amount,0);let previousBalance=data.openingBalance+data.transactions.filter(t=>t.date<now+'-01').reduce((a,t)=>a+(t.type==='in'?t.amount:-t.amount),0);
